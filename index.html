@@ -466,6 +466,8 @@ footer a{color:var(--gold2)}
 #okT{margin:0 0 8px;font-size:1.4rem;color:var(--ok)}
 .okcd{margin:0 0 14px;font-weight:800;color:var(--navy);font-size:1.1rem}
 .okm{margin:0 0 16px}
+.okclose2{display:block;margin:10px auto 0;min-height:44px;padding:8px 14px;background:none;border:0;color:var(--muted);font-size:.92rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.okclose2:hover{color:var(--navy)}
 .okn{margin:0 0 16px;padding:10px 12px;border-radius:12px;background:#fdf3e3;color:#6d4211;font-size:.95rem;line-height:1.6}
 </style>
 </head>
@@ -892,7 +894,7 @@ footer a{color:var(--gold2)}
     <p class="okcd" id="okCd"></p>
     <p id="okNote"></p>
     <a class="btn wa wide hidden" id="okWa" target="_blank" rel="noopener" data-ar="إرسال الحجز عبر واتساب" data-fr="Envoyer la réservation sur WhatsApp"></a>
-    <button type="button" class="btn gold wide" data-act="okClose" data-ar="حسنًا" data-fr="OK"></button>
+    <button type="button" class="btn gold wide" id="okDone" data-act="okClose" data-ar="حسنًا" data-fr="OK"></button>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1494,7 +1496,7 @@ async function confirmBook(btn){
         $("navErr").textContent=L("لم يُرسَل الحجز. تحقّق من اتصالك بالإنترنت ثم اضغط «تأكيد الحجز» مرة أخرى.","Réservation non envoyée. Vérifiez votre connexion puis réessayez.");return;
       }
       localBk.push(nb);MINE.add(nb.id);
-      lastBooking={id:nb.id,mode,svc:nb.svc,date:nb.date,time:nb.time,cancelled:false};
+      lastBooking={id:nb.id,mode,svc:nb.svc,date:nb.date,time:nb.time,href:waNum()?"https://wa.me/"+waNum()+"?text="+encodeURIComponent(bookingMsg()):"",cancelled:false};
       form.date="";form.time="";showView("home");showOk("fb");return;
     }
     const old=editingId?findBk(editingId):null;
@@ -1522,15 +1524,18 @@ function countdownText(b){
 // "fb": saved, the salon still confirms it · "wa": the salon has nothing yet, the customer sends it with the green button
 function showOk(mode){
   try{
-    const b=lastBooking,wa=mode==="wa";if(!b)return;
+    const b=lastBooking;if(!b)return;
+    const wa=mode==="wa",hasWa=!!b.href;
     $("okIc").innerHTML=wa?svgI(P.chat,32):"✓";
     $("okT").textContent=wa?L("بقيت خطوة واحدة","Plus qu'une étape"):L("تم تسجيل موعدك بنجاح 🎉","Rendez-vous enregistré 🎉");
     $("okCd").textContent=countdownText(b);
-    $("okNote").className=wa?"okn":"muted okm";
+    $("okNote").className=(wa||hasWa)?"okn":"muted okm";
     $("okNote").textContent=wa?L("لم يصل حجزك إلى الصالون بعد: أرسله عبر واتساب بالزر أدناه.","Votre réservation n'est pas encore envoyée au salon : envoyez-la sur WhatsApp avec le bouton ci-dessous.")
+      :hasWa?L("لإتمام موعدك، أرسل تفاصيله إلى الصالون عبر واتساب (ضروري).","Pour finaliser votre rendez-vous, envoyez-en les détails au salon sur WhatsApp (obligatoire).")
       :L("سيؤكده لك الصالون على واتساب.","Le salon vous le confirmera sur WhatsApp.");
-    // زر واتساب داخل النافذة: هو الذي يرسل الحجز إلى الصالون (في نسخة واتساب فقط)
-    const waBtn=$("okWa");waBtn.classList.toggle("hidden",!wa);if(wa&&b.href)waBtn.href=b.href;
+    // زر واتساب هو الإجراء الأساسي والمطلوب؛ زر الإغلاق يصبح ثانويًا عندما يظهر
+    const waBtn=$("okWa");waBtn.classList.toggle("hidden",!(wa||hasWa));if(b.href)waBtn.href=b.href;
+    $("okDone").className=(wa||hasWa)?"okclose2":"btn gold wide";
     $("okModal").classList.remove("hidden");
     setTimeout(()=>{const x=$("okX");if(x)x.focus()},60);
   }catch(e){console.error(e)}
